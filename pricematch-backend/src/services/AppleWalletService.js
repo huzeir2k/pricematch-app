@@ -1,5 +1,4 @@
 import fs from 'fs/promises';
-import path from 'path';
 import { createHash, createSign } from 'crypto';
 import JSZip from 'jszip';
 
@@ -141,6 +140,11 @@ export class AppleWalletService {
             value: expiryDate.toLocaleDateString(),
             dateStyle: 'PKDateStyleMedium',
           },
+          {
+            key: 'passId',
+            label: 'Pass ID',
+            value: passId,
+          },
         ],
 
         // Back fields (shown when viewing back of pass)
@@ -201,17 +205,6 @@ export class AppleWalletService {
         email: user.email,
       },
 
-      // Custom key-value pairs for tracking
-      generic: {
-        // ... fields from above ...
-        auxiliaryFields: [
-          {
-            key: 'passId',
-            label: 'Pass ID',
-            value: passId,
-          },
-        ],
-      },
     };
   }
 
@@ -230,9 +223,11 @@ export class AppleWalletService {
   async createSignature(manifest) {
     try {
       // Read certificate and key
-      const cert = await fs.readFile(this.certificatePath, 'utf8');
+      // The certificates are not used until real PKCS#7 signing is in place, but reading them
+      // here still makes a missing or unreadable file fail at this step.
+      await fs.readFile(this.certificatePath, 'utf8');
       const key = await fs.readFile(this.keyPath, 'utf8');
-      const wwdrCert = this.wwdrCertPath ? await fs.readFile(this.wwdrCertPath, 'utf8') : null;
+      if (this.wwdrCertPath) await fs.readFile(this.wwdrCertPath, 'utf8');
 
       // Create signer
       const signer = createSign('sha1');
@@ -274,7 +269,7 @@ export class AppleWalletService {
    * Get pass update response
    * Sent to Apple when device requests updated pass
    */
-  async getPassUpdates(passId, since = null) {
+  async getPassUpdates(passId, _since = null) {
     // In production, query database for updated pass data
     // Return diff for battery optimization
     return {

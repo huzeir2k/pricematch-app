@@ -1,7 +1,9 @@
 import Coupon from '../models/Coupon.js';
 import CouponUsage from '../models/CouponUsage.js';
 import { CouponSecurityService } from './CouponSecurityService.js';
-import { ObjectId } from 'mongodb';
+import mongoose from 'mongoose';
+
+const { ObjectId } = mongoose.Types;
 
 /**
  * Service for coupon management with fraud prevention
@@ -627,7 +629,7 @@ export class CouponService {
         const recentCouponsByUser = await CouponUsage.aggregate([
           {
             $match: {
-              userId: new mongoose.Types.ObjectId(userId),
+              userId: new ObjectId(userId),
               status: 'redeemed',
               createdAt: { $gte: new Date(Date.now() - 30 * 60 * 1000) }, // 30 minutes
               'redeemLocation.type': 'Point',
@@ -729,7 +731,7 @@ export class CouponService {
   /**
    * Revoke a coupon (soft delete)
    */
-  async revokeCoupon(couponId, reason) {
+  async revokeCoupon(couponId, _reason) {
     return await Coupon.findByIdAndUpdate(
       couponId,
       {

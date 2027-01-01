@@ -119,7 +119,6 @@ export class GoogleWalletService {
         },
 
         // Instance-specific data
-        state: 'ACTIVE',
         validTimeInterval: {
           start: {
             date: new Date(coupon.validFrom).toISOString().split('T')[0],

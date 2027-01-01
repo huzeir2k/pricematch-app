@@ -11,7 +11,7 @@
 export const requireRole = (...roles) => {
   return async (req, res, next) => {
     // Get user from database to check role
-    const { User } = await import('../models/User.js');
+    const { default: User } = await import('../models/User.js');
     const user = await User.findById(req.userId);
 
     if (!user) {
