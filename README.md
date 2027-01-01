@@ -1,3 +1,5 @@
+[![CI](https://github.com/huzeir2k/pricematch-app/actions/workflows/ci.yml/badge.svg)](https://github.com/huzeir2k/pricematch-app/actions/workflows/ci.yml)
+
 ## PriceMatch App Overview
 
 PriceMatch is a mobile-first grocery deal aggregation and coupon management platform designed to help users discover and access promotional offers from grocery retailers in their location.
@@ -58,7 +60,7 @@ The MongoDB schema includes models for User, Deal, Coupon, CouponUsage, Store, N
 
 ### Testing and Code Quality
 
-The project includes automated test coverage with Jest for middleware validation, API route testing, and security service verification. ESLint is configured for code style enforcement.
+Jest tests cover the auth and role-check middleware, input validation, the coupon security service and the deal helpers, with no database needed. ESLint checks the source and the tests. GitHub Actions runs both on every push and pull request (`npm run lint` and `npm test` in `pricematch-backend`).
 
 ### Deployment Considerations
 
