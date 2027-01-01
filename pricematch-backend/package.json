@@ -8,8 +8,8 @@
     "start": "node src/index.js",
     "dev": "nodemon src/index.js",
     "seed": "node src/scripts/seedDatabase.js",
-    "test": "jest --detectOpenHandles",
-    "lint": "eslint src/",
+    "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js",
+    "lint": "eslint src/ __tests__/",
     "scrape:food-basics": "node src/scripts/scrapeFoodBasics.js"
   },
   "keywords": ["grocery", "deals", "scraper", "notifications"],
