@@ -1,12 +1,10 @@
 import express from 'express';
 import Deal from '../models/Deal.js';
 import Store from '../models/Store.js';
-import { verifyToken, optionalAuth } from '../middleware/auth.js';
+import { optionalAuth } from '../middleware/auth.js';
 import { validateLocationCoordinates, validatePagination } from '../middleware/validation.js';
-import { NotificationService } from '../services/NotificationService.js';
 
 const router = express.Router();
-const notificationService = new NotificationService();
 
 /**
  * GET /api/deals/nearby
@@ -19,7 +17,7 @@ router.get('/nearby', optionalAuth, validateLocationCoordinates, async (req, res
 
     if (req.userId) {
       // User authenticated - get their location from profile
-      const { User } = await import('../models/User.js');
+      const { default: User } = await import('../models/User.js');
       const user = await User.findById(req.userId);
       if (user) {
         userLocation = user.coordinates;

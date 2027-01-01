@@ -1,6 +1,5 @@
 import express from 'express';
 import Joi from 'joi';
-import Deal from '../models/Deal.js';
 import Store from '../models/Store.js';
 import User from '../models/User.js';
 import { verifyToken } from '../middleware/auth.js';

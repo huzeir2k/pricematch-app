@@ -1,150 +1,117 @@
 /**
- * Tests for CouponSecurityService
- * 
- * Tests encryption/decryption of coupon codes and security validation
+ * Tests for CouponSecurityService: key handling, code format, hashing,
+ * encryption and wallet-pass tokens.
  */
 
 import CouponSecurityService from '../../src/services/CouponSecurityService.js';
 
+const KEY = 'test-encryption-key-32-chars-long!';
+
 describe('CouponSecurityService', () => {
-  let securityService;
-  const testEncryptionKey = 'test-encryption-key-32-chars-long';
+  let security;
 
   beforeEach(() => {
-    securityService = new CouponSecurityService(testEncryptionKey);
+    security = new CouponSecurityService(KEY);
   });
 
-  describe('encryptCouponCode', () => {
-    it('should encrypt a coupon code', () => {
-      const plainCode = 'TEST-COUPON-12345';
-      const encrypted = securityService.encryptCouponCode(plainCode);
-
-      expect(encrypted).toBeDefined();
-      expect(encrypted).not.toBe(plainCode);
-      expect(typeof encrypted).toBe('string');
+  describe('constructor', () => {
+    it('refuses a key shorter than 32 bytes', () => {
+      expect(() => new CouponSecurityService('short-key')).toThrow(/at least 32 bytes/);
+      expect(() => new CouponSecurityService(undefined)).toThrow(/at least 32 bytes/);
     });
 
-    it('should encrypt different codes to different values', () => {
-      const code1 = 'CODE-1';
-      const code2 = 'CODE-2';
-
-      const encrypted1 = securityService.encryptCouponCode(code1);
-      const encrypted2 = securityService.encryptCouponCode(code2);
-
-      expect(encrypted1).not.toBe(encrypted2);
-    });
-
-    it('should throw error if encryption key is invalid', () => {
-      const invalidService = new CouponSecurityService('short-key');
-      expect(() => {
-        invalidService.encryptCouponCode('TEST');
-      }).toThrow();
+    it('uses only the first 32 bytes of a longer key', () => {
+      const longer = new CouponSecurityService(`${KEY}-and-some-more`);
+      const encrypted = longer.encryptCouponCode('FB-A3K2M-9L7N2');
+      expect(security.decryptCouponCode(encrypted)).toBe('FB-A3K2M-9L7N2');
     });
   });
 
-  describe('decryptCouponCode', () => {
-    it('should decrypt an encrypted coupon code', () => {
-      const plainCode = 'TEST-COUPON-12345';
-      const encrypted = securityService.encryptCouponCode(plainCode);
-      const decrypted = securityService.decryptCouponCode(encrypted);
-
-      expect(decrypted).toBe(plainCode);
+  describe('generateCouponCode', () => {
+    it('makes codes in the STORE-XXXXX-XXXXX format', () => {
+      for (let i = 0; i < 50; i++) {
+        const code = security.generateCouponCode('FB');
+        expect(code).toMatch(/^FB-[0-9A-F]{5}-[0-9A-F]{5}$/);
+        expect(security.isValidCouponFormat(code)).toBe(true);
+      }
     });
 
-    it('should throw error for corrupted encrypted data', () => {
-      expect(() => {
-        securityService.decryptCouponCode('corrupted-data');
-      }).toThrow();
-    });
-
-    it('should throw error if decryption key doesn\'t match', () => {
-      const code = 'TEST-CODE';
-      const encrypted = securityService.encryptCouponCode(code);
-
-      const wrongKeyService = new CouponSecurityService('different-encryption-key-32-chars');
-      expect(() => {
-        wrongKeyService.decryptCouponCode(encrypted);
-      }).toThrow();
+    it('makes a different code each time', () => {
+      const codes = new Set(Array.from({ length: 200 }, () => security.generateCouponCode()));
+      expect(codes.size).toBe(200);
     });
   });
 
-  describe('hashCouponCode', () => {
-    it('should create a hash of coupon code', () => {
-      const code = 'TEST-COUPON-CODE';
-      const hash = securityService.hashCouponCode(code);
-
-      expect(hash).toBeDefined();
-      expect(typeof hash).toBe('string');
-      expect(hash.length).toBeGreaterThan(0);
+  describe('isValidCouponFormat', () => {
+    it('accepts two letters and two five-character segments', () => {
+      expect(security.isValidCouponFormat('FB-A3K2M-9L7N2')).toBe(true);
+      expect(security.isValidCouponFormat('NF-00000-ZZZZZ')).toBe(true);
     });
 
-    it('should produce same hash for same code', () => {
-      const code = 'TEST-CODE';
-      const hash1 = securityService.hashCouponCode(code);
-      const hash2 = securityService.hashCouponCode(code);
-
-      expect(hash1).toBe(hash2);
-    });
-
-    it('should produce different hashes for different codes', () => {
-      const hash1 = securityService.hashCouponCode('CODE-1');
-      const hash2 = securityService.hashCouponCode('CODE-2');
-
-      expect(hash1).not.toBe(hash2);
+    it('rejects anything else', () => {
+      for (const code of ['', 'fb-a3k2m-9l7n2', 'FBX-A3K2M-9L7N2', 'FB-A3K2-9L7N2', 'FB-A3K2M9L7N2', 'FB-A3K2M-9L7N2 ']) {
+        expect(security.isValidCouponFormat(code)).toBe(false);
+      }
     });
   });
 
-  describe('validateCouponCodeFormat', () => {
-    it('should validate correctly formatted coupon codes', () => {
-      const validCodes = [
-        'TEST-1234-5678',
-        'SAVE50-ABC-DEF',
-        'COUPON-123',
-      ];
-
-      validCodes.forEach(code => {
-        expect(securityService.validateCouponCodeFormat(code)).toBe(true);
-      });
+  describe('hashing', () => {
+    it('is stable for the same code and differs between codes', () => {
+      const hash = security.hashCouponCode('FB-A3K2M-9L7N2');
+      expect(hash).toMatch(/^[0-9a-f]{64}$/);
+      expect(security.hashCouponCode('FB-A3K2M-9L7N2')).toBe(hash);
+      expect(security.hashCouponCode('FB-A3K2M-9L7N3')).not.toBe(hash);
     });
 
-    it('should reject invalid coupon codes', () => {
-      const invalidCodes = [
-        '',
-        null,
-        undefined,
-        'a', // too short
-        'VERYLONGCOUPONCODETHATEXCEEDSMAXIMUMLENGTH1234567890',
-      ];
+    it('verifies a code against its stored hash', () => {
+      const stored = security.hashCouponCode('FB-A3K2M-9L7N2');
+      expect(security.verifyCouponCode('FB-A3K2M-9L7N2', stored)).toBe(true);
+      expect(security.verifyCouponCode('FB-A3K2M-9L7N3', stored)).toBe(false);
+    });
 
-      invalidCodes.forEach(code => {
-        expect(securityService.validateCouponCodeFormat(code)).toBe(false);
-      });
+    it('hashes IP addresses so they are never stored as written', () => {
+      const hashed = security.hashIpAddress('203.0.113.7');
+      expect(hashed).toMatch(/^[0-9a-f]{64}$/);
+      expect(hashed).not.toContain('203.0.113.7');
+      expect(security.hashIpAddress('203.0.113.7')).toBe(hashed);
     });
   });
 
-  describe('validateCouponCodeComplexity', () => {
-    it('should pass for codes with sufficient complexity', () => {
-      const complexCodes = [
-        'TEST-CODE-12345',
-        'SAVE-50-PERCENT',
-        'ABC123DEF456',
-      ];
-
-      complexCodes.forEach(code => {
-        expect(securityService.validateCouponCodeComplexity(code)).toBe(true);
-      });
+  describe('encryption', () => {
+    it('round-trips a code', () => {
+      const encrypted = security.encryptCouponCode('FB-A3K2M-9L7N2');
+      expect(encrypted).not.toContain('FB-A3K2M-9L7N2');
+      expect(security.decryptCouponCode(encrypted)).toBe('FB-A3K2M-9L7N2');
     });
 
-    it('should reject simple/guessable codes', () => {
-      const simpleCodes = [
-        '111111111111',
-        'AAAAAAAAAA',
-        '123123123123',
-      ];
+    it('gives a different ciphertext each time for the same code', () => {
+      expect(security.encryptCouponCode('FB-A3K2M-9L7N2')).not.toBe(
+        security.encryptCouponCode('FB-A3K2M-9L7N2')
+      );
+    });
 
-      simpleCodes.forEach(code => {
-        expect(securityService.validateCouponCodeComplexity(code)).toBe(false);
-      });
+    it('refuses data that was changed after encryption', () => {
+      const bytes = Buffer.from(security.encryptCouponCode('FB-A3K2M-9L7N2'), 'base64');
+      bytes[20] ^= 0xff;
+      expect(() => security.decryptCouponCode(bytes.toString('base64'))).toThrow(/decryption failed/);
+    });
+
+    it('refuses data encrypted with another key', () => {
+      const other = new CouponSecurityService('another-key-that-is-32-characters!');
+      const encrypted = other.encryptCouponCode('FB-A3K2M-9L7N2');
+      expect(() => security.decryptCouponCode(encrypted)).toThrow(/decryption failed/);
+    });
+  });
+
+  describe('wallet pass tokens', () => {
+    it('signs the coupon and user with the service key', () => {
+      const token = security.generateWalletPassToken('coupon-1', 'user-1');
+      expect(token).toMatch(/^[0-9a-f]{64}$/);
+    });
+
+    it('rejects a token for another user', () => {
+      const token = security.generateWalletPassToken('coupon-1', 'user-1');
+      expect(security.verifyWalletPassToken('coupon-1', 'user-2', token)).toBe(false);
     });
   });
 });

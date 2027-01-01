@@ -8,7 +8,6 @@ import {
   isValidLatitude,
   isValidLongitude,
   isValidObjectId,
-  validatePagination,
 } from '../../src/middleware/validation.js';
 
 describe('Validation Middleware', () => {
