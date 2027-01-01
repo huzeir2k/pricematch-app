@@ -10,7 +10,6 @@ import dotenv from 'dotenv';
 dotenv.config();
 
 import { connectDatabase } from './config/database.js';
-import { verifyToken } from './middleware/auth.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import { schedulerInstance } from './services/ScraperJobScheduler.js';
 

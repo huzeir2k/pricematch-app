@@ -20,7 +20,7 @@ export class ScraperAdapter {
    * @param {string} sourceType - 'html', 'pdf', or 'api'
    * @returns {Promise<Array>} Array of raw deal objects
    */
-  async parseDeals(source, sourceType) {
+  async parseDeals(_source, _sourceType) {
     throw new Error('parseDeals() must be implemented by subclass');
   }
 
@@ -136,7 +136,7 @@ export class ScraperAdapter {
       }
 
       const duration = Date.now() - startTime;
-      const log = await this.logScrape(store._id, status, {
+      await this.logScrape(store._id, status, {
         dealsFound,
         dealsInserted,
         dealsDuplicate,
